@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>See grade</title>
+  <style>
+    body { font-family: sans-serif; background: #EE99AA; color: #1f2937; padding: 20px; }
+    .card { background: white; border-radius: 12px; padding: 16px 20px; max-width: 420px; margin: 0 auto 20px; }
+    h1 { color: #993333; font-size: 24px; margin: 0 0 12px; }
+    label { display: block; margin: 8px 0; }
+    .checklist { margin: 12px 0; }
+    .checklist-title { font-weight: bold; margin-bottom: 6px; }
+    .checklist label { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
+    .time-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+    .time-row label { margin: 0; font-size: 14px; }
+    input, select, textarea { font: inherit; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+    button { background: #15803d; color: white; border: 0; border-radius: 8px; padding: 8px 16px; font: inherit; cursor: pointer; margin: 6px 6px 0 0; }
+    button.reset-btn { background: #b91c1c; }
+    #result, #aroundresult, #compare, #workResult { font-weight: bold; }
+    #workResult { margin-top: 10px; line-height: 1.5; }
+    input[type=number] { width: 90px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Air quality in your area</h1>
+    <label>Air quality <input id="AirInput" type="number"></label>
+    <button id="airBtn">Check</button>
+    <p id="result"></p>
+  </div>
+
+  <div class="card">
+    <h1>Work hours &amp; environment</h1>
+    <div class="time-row">
+      <label>Start (24h) <input id="workStart" type="time"></label>
+      <label>End (24h) <input id="workEnd" type="time"></label>
+    </div>
+
+    <div class="checklist">
+      <div class="checklist-title">Where do you work?</div>
+      <label><input type="checkbox" id="workOutside" class="work-env"> Outside</label>
+      <label><input type="checkbox" id="workInside" class="work-env"> Inside</label>
+      <label><input type="checkbox" id="workBoth" class="work-env"> Both</label>
+    </div>
+
+    <button id="workBtn" type="button">Check work advice</button>
+    <p id="workResult"></p>
+  </div>
+
+  <div class="card">
+    <h1>Other areas</h1>
+    <label>Town name <input id="townInput" type="text" required></label>
+    <label>Air quality around your area <input id="aroundair" type="number"></label>
+
+    <div class="checklist">
+      <div class="checklist-title">Do you have any of these items designed to reduce dust at home?</div>
+      <label><input type="checkbox" class="dust-item"> Air purifier</label>
+      <label><input type="checkbox" class="dust-item"> Dehumidifier</label>
+      <label><input type="checkbox" class="dust-item"> Dust-proof cover</label>
+      <label><input type="checkbox" class="dust-item"> Air filtration </label>
+    </div>
+
+    <button id="aroundBtn">Check</button>
+    <button id="resetBtn" class="reset-btn" type="button">Reset info</button>
+    <p id="aroundresult"></p>
+    <p id="compare"></p>
+  </div>
+  <script>
+    const STORAGE_KEY = "airQualityAppData";
+
+    const AirInput = document.querySelector("#AirInput");
+    const airBtn = document.querySelector("#airBtn");
+    const result = document.querySelector("#result");
+
+    const workStart = document.querySelector("#workStart");
+    const workEnd = document.querySelector("#workEnd");
+    const workOutside = document.querySelector("#workOutside");
+    const workInside = document.querySelector("#workInside");
+    const workBoth = document.querySelector("#workBoth");
+    const workBtn = document.querySelector("#workBtn");
+    const workResult = document.querySelector("#workResult");
+
+    const townInput = document.querySelector("#townInput");
+    const aroundair = document.querySelector("#aroundair");
+    const aroundBtn = document.querySelector("#aroundBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+    const aroundresult = document.querySelector("#aroundresult");
+    const compare = document.querySelector("#compare");
+    const dustItems = Array.from(document.querySelectorAll(".dust-item"));
+
+    function saveData() {
+      const data = {
+        airInput: AirInput.value,
+        workStart: workStart.value,
+        workEnd: workEnd.value,
+        workOutside: workOutside.checked,
+        workInside: workInside.checked,
+        workBoth: workBoth.checked,
+        townInput: townInput.value,
+        aroundAir: aroundair.value,
+        dustChecks: dustItems.map((item) => item.checked)
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function getWorkMinutes(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const [sh, sm] = startStr.split(":").map(Number);
+      const [eh, em] = endStr.split(":").map(Number);
+      const startTotal = sh * 60 + sm;
+      const endTotal = eh * 60 + em;
+      return endTotal >= startTotal
+        ? endTotal - startTotal
+        : (24 * 60 - startTotal) + endTotal;
+    }
+
+    function checkYourArea() {
+      const airnum = Number(AirInput.value);
+      if (AirInput.value === "" || airnum < 0) {
+        result.textContent = "Please enter positive number";
+        result.style.color = "black";
+      } else if (airnum >= 250) {
+        result.textContent = "Hazardous";
+        result.style.color = "black";
+      } else if (airnum >= 150) {
+        result.textContent = "Very unhealthy";
+        result.style.color = "red";
+      } else if (airnum >= 100) {
+        result.textContent = "Unhealthy";
+        result.style.color = "orange";
+      } else if (airnum >= 50) {
+        result.textContent = "Unhealthy for specific group";
+        result.style.color = "goldenrod";
+      } else if (airnum >= 20) {
+        result.textContent = "Good quality";
+        result.style.color = "green";
+      } else {
+        result.textContent = "Great quality";
+        result.style.color = "blue";
+      }
+
+      if (workOutside.checked || workInside.checked || workBoth.checked || workStart.value || workEnd.value) {
+        checkWorkAdvice();
+      }
+      saveData();
+    }
+
+    function checkWorkAdvice() {
+      const airnum = Number(AirInput.value);
+      const isOutside = workOutside.checked || workBoth.checked;
+      const isInside = workInside.checked || workBoth.checked;
+
+      if (AirInput.value === "" || airnum < 0) {
+        workResult.textContent = "Please enter your area air quality in the first section first.";
+        workResult.style.color = "black";
+        saveData();
+        return;
+      }
+
+      if (!isOutside && !isInside) {
+        workResult.textContent = "Please select Outside, Inside, or Both.";
+        workResult.style.color = "black";
+        saveData();
+        return;
+      }
+
+      const workMinutes = getWorkMinutes(workStart.value, workEnd.value);
+      const isOver8Hours = workMinutes > 8 * 60;
+      const timeText = (workStart.value && workEnd.value)
+        ? `Work hours (${workStart.value} - ${workEnd.value}): `
+        : "";
+
+      const advice = [];
+      if (airnum > 100) {
+        if (isOutside) advice.push("Outside: Wear a mask and drink more water.");
+        if (isInside) advice.push("Inside: Drink water and do not open windows.");
+      } else {
+        advice.push("Air quality is 100 or lower — do work normally.");
+      }
+
+      if (isOutside && isOver8Hours) {
+        advice.push("Since you work outside for over 8 hours, rest for at least 30 minutes during the day.");
+      }
+
+      workResult.textContent = timeText + advice.join(" ");
+      workResult.style.color = (airnum > 100 || (isOutside && isOver8Hours)) ? "orange" : "green";
+      saveData();
+    }
+
+    function checkAroundArea() {
+      const town = townInput.value;
+      const airnum = Number(AirInput.value);
+      const aroundnum = Number(aroundair.value);
+      const checkedCount = dustItems.filter((item) => item.checked).length;
+
+      if (town === "") {
+        aroundresult.textContent = "Please enter town name";
+        aroundresult.style.color = "black";
+        compare.textContent = "";
+      } else if (aroundair.value === "" || aroundnum < 0) {
+        aroundresult.textContent = "Please enter positive number";
+        aroundresult.style.color = "black";
+        compare.textContent = "";
+      } else {
+        if (aroundnum >= 250) {
+          aroundresult.textContent = town + ": Hazardous";
+          aroundresult.style.color = "black";
+        } else if (aroundnum >= 150) {
+          aroundresult.textContent = town + ": Very unhealthy";
+          aroundresult.style.color = "red";
+        } else if (aroundnum >= 100) {
+          aroundresult.textContent = town + ": Unhealthy";
+          aroundresult.style.color = "orange";
+        } else if (aroundnum >= 50) {
+          aroundresult.textContent = town + ": Unhealthy for specific group";
+          aroundresult.style.color = "goldenrod";
+        } else if (aroundnum >= 20) {
+          aroundresult.textContent = town + ": Good quality";
+          aroundresult.style.color = "green";
+        } else {
+          aroundresult.textContent = town + ": Great quality";
+          aroundresult.style.color = "blue";
+        }
+
+        if (AirInput.value === "" || airnum < 0) {
+          compare.textContent = "Please enter your area air quality first to compare";
+          compare.style.color = "black";
+        } else if (checkedCount >= 2) {
+          compare.textContent = "It isn't ideal to move right now since you have " + checkedCount + " dust-reducing items at home.";
+          compare.style.color = "goldenrod";
+        } else if (aroundnum < airnum) {
+          compare.textContent = "You should move to " + town + " temporary";
+          compare.style.color = "green";
+        } else {
+          compare.textContent = "Stay in your area";
+          compare.style.color = "red";
+        }
+      }
+      saveData();
+    }
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+
+      const data = JSON.parse(saved);
+      AirInput.value = data.airInput || "";
+      workStart.value = data.workStart || "";
+      workEnd.value = data.workEnd || "";
+      workOutside.checked = Boolean(data.workOutside);
+      workInside.checked = Boolean(data.workInside);
+      workBoth.checked = Boolean(data.workBoth);
+      townInput.value = data.townInput || "";
+      aroundair.value = data.aroundAir || "";
+
+      if (Array.isArray(data.dustChecks)) {
+        dustItems.forEach((item, index) => {
+          item.checked = Boolean(data.dustChecks[index]);
+        });
+      }
+
+      if (AirInput.value !== "") checkYourArea();
+      if (workOutside.checked || workInside.checked || workBoth.checked || workStart.value || workEnd.value) checkWorkAdvice();
+      if (townInput.value !== "" || aroundair.value !== "") checkAroundArea();
+    }
+
+    function resetInfo() {
+      localStorage.removeItem(STORAGE_KEY);
+      AirInput.value = "";
+      workStart.value = "";
+      workEnd.value = "";
+      workOutside.checked = false;
+      workInside.checked = false;
+      workBoth.checked = false;
+      townInput.value = "";
+      aroundair.value = "";
+      dustItems.forEach((item) => { item.checked = false; });
+      result.textContent = "";
+      workResult.textContent = "";
+      aroundresult.textContent = "";
+      compare.textContent = "";
+    }
+
+    workOutside.addEventListener("change", () => {
+      if (workOutside.checked) { workInside.checked = false; workBoth.checked = false; }
+      saveData();
+    });
+    workInside.addEventListener("change", () => {
+      if (workInside.checked) { workOutside.checked = false; workBoth.checked = false; }
+      saveData();
+    });
+    workBoth.addEventListener("change", () => {
+      if (workBoth.checked) { workOutside.checked = false; workInside.checked = false; }
+      saveData();
+    });
+
+    airBtn.addEventListener("click", checkYourArea);
+    workBtn.addEventListener("click", checkWorkAdvice);
+    aroundBtn.addEventListener("click", checkAroundArea);
+    resetBtn.addEventListener("click", resetInfo);
+
+    AirInput.addEventListener("input", saveData);
+    workStart.addEventListener("input", saveData);
+    workEnd.addEventListener("input", saveData);
+    townInput.addEventListener("input", saveData);
+    aroundair.addEventListener("input", saveData);
+    dustItems.forEach((item) => item.addEventListener("change", saveData));
+
+    loadData();
+  </script>
+</body>
+</html>
