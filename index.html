@@ -5,66 +5,102 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>See grade</title>
   <style>
-    body { font-family: sans-serif; background: #EE99AA; color: #1f2937; padding: 20px; }
-    .card { background: white; border-radius: 12px; padding: 16px 20px; max-width: 420px; margin: 0 auto 20px; }
-    h1 { color: #993333; font-size: 24px; margin: 0 0 12px; }
-    label { display: block; margin: 8px 0; }
-    .checklist { margin: 12px 0; }
-    .checklist-title { font-weight: bold; margin-bottom: 6px; }
-    .checklist label { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; }
-    .time-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-    .time-row label { margin: 0; font-size: 14px; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: sans-serif;
+      background: #EE99AA;
+      color: #1f2937;
+      margin: 0;
+      padding: 12px;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 16px;
+      width: 100%;
+    }
+    h1 { color: #993333; font-size: 20px; margin: 0 0 10px; }
+    label { display: block; margin: 8px 0; font-size: 14px; }
+    .checklist { margin: 10px 0; }
+    .checklist-title { font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+    .checklist label { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 13px; }
+    .time-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+    .time-row label { margin: 0; font-size: 13px; }
     input, select, textarea { font: inherit; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
-    button { background: #15803d; color: white; border: 0; border-radius: 8px; padding: 8px 16px; font: inherit; cursor: pointer; margin: 6px 6px 0 0; }
+    button { background: #15803d; color: white; border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; margin: 6px 6px 0 0; }
     button.reset-btn { background: #b91c1c; }
-    #result, #aroundresult, #compare, #workResult { font-weight: bold; }
+    #result, #aroundresult, #compare, #workResult { font-weight: bold; font-size: 14px; }
     #workResult { margin-top: 10px; line-height: 1.5; }
-    input[type=number] { width: 90px; }
+    input[type=number] { width: 85px; }
+    input[type=text] { width: 100%; max-width: 220px; }
+
+    /* Tablet & Computer layout: spread cards side-by-side */
+    @media (min-width: 768px) {
+      body { padding: 28px; }
+      .container {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .card { padding: 20px 24px; }
+      h1 { font-size: 24px; margin-bottom: 12px; }
+      label, .checklist-title, #result, #aroundresult, #compare, #workResult { font-size: 16px; }
+      .checklist label, .time-row label { font-size: 14px; }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Air quality in your area</h1>
-    <label>Air quality <input id="AirInput" type="number"></label>
-    <button id="airBtn">Check</button>
-    <p id="result"></p>
-  </div>
-
-  <div class="card">
-    <h1>Work hours &amp; environment</h1>
-    <div class="time-row">
-      <label>Start (24h) <input id="workStart" type="time"></label>
-      <label>End (24h) <input id="workEnd" type="time"></label>
+  <div class="container">
+    <div class="card">
+      <h1>Air quality in your area</h1>
+      <label>Air quality <input id="AirInput" type="number"></label>
+      <button id="airBtn">Check</button>
+      <p id="result"></p>
     </div>
 
-    <div class="checklist">
-      <div class="checklist-title">Where do you work?</div>
-      <label><input type="checkbox" id="workOutside" class="work-env"> Outside</label>
-      <label><input type="checkbox" id="workInside" class="work-env"> Inside</label>
-      <label><input type="checkbox" id="workBoth" class="work-env"> Both</label>
+    <div class="card">
+      <h1>Work hours &amp; environment</h1>
+      <div class="time-row">
+        <label>Start (24h) <input id="workStart" type="time"></label>
+        <label>End (24h) <input id="workEnd" type="time"></label>
+      </div>
+
+      <div class="checklist">
+        <div class="checklist-title">Where do you work?</div>
+        <label><input type="checkbox" id="workOutside" class="work-env"> Outside</label>
+        <label><input type="checkbox" id="workInside" class="work-env"> Inside</label>
+        <label><input type="checkbox" id="workBoth" class="work-env"> Both</label>
+      </div>
+
+      <button id="workBtn" type="button">Check work advice</button>
+      <p id="workResult"></p>
     </div>
 
-    <button id="workBtn" type="button">Check work advice</button>
-    <p id="workResult"></p>
-  </div>
+    <div class="card">
+      <h1>Other areas</h1>
+      <label>Town name <input id="townInput" type="text" required></label>
+      <label>Air quality around your area <input id="aroundair" type="number"></label>
 
-  <div class="card">
-    <h1>Other areas</h1>
-    <label>Town name <input id="townInput" type="text" required></label>
-    <label>Air quality around your area <input id="aroundair" type="number"></label>
+      <div class="checklist">
+        <div class="checklist-title">Do you have any of these items designed to reduce dust at home?</div>
+        <label><input type="checkbox" class="dust-item"> HEPA air purifier</label>
+        <label><input type="checkbox" class="dust-item"> Vacuum with HEPA filter</label>
+        <label><input type="checkbox" class="dust-item"> Dust-mite-proof bedding/covers</label>
+        <label><input type="checkbox" class="dust-item"> Dehumidifier or humidifier</label>
+      </div>
 
-    <div class="checklist">
-      <div class="checklist-title">Do you have any of these items designed to reduce dust at home?</div>
-      <label><input type="checkbox" class="dust-item"> Air purifier</label>
-      <label><input type="checkbox" class="dust-item"> Dehumidifier</label>
-      <label><input type="checkbox" class="dust-item"> Dust-proof cover</label>
-      <label><input type="checkbox" class="dust-item"> Air filtration </label>
+      <button id="aroundBtn">Check</button>
+      <button id="resetBtn" class="reset-btn" type="button">Reset info</button>
+      <p id="aroundresult"></p>
+      <p id="compare"></p>
     </div>
-
-    <button id="aroundBtn">Check</button>
-    <button id="resetBtn" class="reset-btn" type="button">Reset info</button>
-    <p id="aroundresult"></p>
-    <p id="compare"></p>
   </div>
   <script>
     const STORAGE_KEY = "airQualityAppData";
@@ -176,11 +212,11 @@
         if (isOutside) advice.push("Outside: Wear a mask and drink more water.");
         if (isInside) advice.push("Inside: Drink water and do not open windows.");
       } else {
-        advice.push("Air quality is 100 or lower — do work normally.");
+        advice.push("Air quality is 100 or lower — normal precautions apply.");
       }
 
       if (isOutside && isOver8Hours) {
-        advice.push("Since you work outside for over 8 hours, rest for at least 30 minutes during the day.");
+        advice.push("Since you work outside for over 8 hours, rest for at least a 30-minute break.");
       }
 
       workResult.textContent = timeText + advice.join(" ");
@@ -306,6 +342,11 @@
     townInput.addEventListener("input", saveData);
     aroundair.addEventListener("input", saveData);
     dustItems.forEach((item) => item.addEventListener("change", saveData));
+
+    loadData();
+  </script>
+</body>
+</html>
 
     loadData();
   </script>
